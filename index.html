@@ -5,95 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kerfulator – kerf bending calculator</title>
 <meta name="description" content="Work out how many saw kerfs to cut, how far apart, and where, to bend a board to a given angle and radius or tangent length.">
-<meta name="theme-color" content="#e8471c">
+<meta name="theme-color" content="#333333">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1b1a18,#efece6);--mute:light-dark(#6b665e,#a39d93);--line:light-dark(#dcd7ce,#38342f);--panel:light-dark(#f6f3ee,#1d1b19);--ply:light-dark(#e9cf9b,#b8945a);--plyEdge:light-dark(#b8945a,#e9cf9b);--cut:#e8471c;--hi:light-dark(#1858d6,#86b4ff);--bad:light-dark(#b3261e,#ff8a80)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#2a2a2a;--panel:#333333;--well:#242424;--line:#434343;--board:#5c5c5c;--ink:#ffffff;--mute:#c2c2c2;--accent:#81ffb5;--on-accent:var(--well);--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--font);overflow:hidden;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
-.app{height:100%;max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-.top{display:flex;align-items:center;gap:8px;height:36px;flex:none}
-.top svg.logo{width:30px;height:30px}
-h1{font-size:18px;font-weight:800;letter-spacing:-.01em;margin:0;flex:1}
-.ib{width:40px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg);border-radius:9px;cursor:pointer}
-.ib:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;--padL:max(20px,env(safe-area-inset-left,0px),calc((100% - 860px)/2));--padR:max(20px,env(safe-area-inset-right,0px),calc((100% - 860px)/2))}
+.head{flex:none;background:var(--panel);border-radius:0 0 12px 12px;padding:max(12px,env(safe-area-inset-top,0px)) var(--padR) 18px var(--padL);display:grid;gap:12px}
+.top{display:flex;align-items:center;gap:8px;height:40px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0;flex:1;color:var(--accent)}
+.ib{width:40px;height:36px;margin-right:-8px;display:grid;place-items:center;border:0;background:none;color:var(--mute);border-radius:8px;cursor:pointer}
+.ib:hover{color:var(--ink)}
 .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button:focus-visible{outline:2px solid var(--cut);outline-offset:2px}
 
-.figs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.figs button{display:block;text-align:left;border:0;background:var(--bg);padding:6px 8px;cursor:pointer}
-.figs button:hover{background:var(--panel)}
-.figs button[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 12%,var(--bg));box-shadow:inset 0 0 0 2px var(--hi)}
-.figs b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
-.figs b small{font-size:10px;font-weight:500;color:var(--mute);letter-spacing:0;margin-left:2px}
-.figs .lead b{color:var(--cut)}
-.figs button[aria-pressed=true] b{color:var(--hi)}
-.figs span{display:block;font-size:11px;line-height:1.2;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px;column-gap:4px}
+.figs button{display:grid;justify-items:center;gap:6px;border:0;background:none;padding:4px 0;cursor:pointer;border-radius:8px;text-align:center}
+.figs span{font-size:12px;line-height:1.2;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.figs b{font-size:17px;font-weight:600;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs button:hover span{color:var(--ink)}
+.figs button[aria-pressed=true] span,.figs button[aria-pressed=true] b{color:var(--accent)}
 
-.err{flex:none;color:var(--bad);font-weight:500;font-size:14px;margin:0}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px var(--padR) 8px var(--padL)}
+.err{flex:none;color:var(--ink);font-weight:500;font-size:14px;margin:0}
 .fig{position:relative;flex:1;min-height:90px}
 .flat{position:relative;flex:none;height:92px}
 .fig svg,.flat svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{font:12px Archivo,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-svg text.h{fill:var(--hi);font-weight:700}
+svg text{font:12px var(--font);fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.h{fill:var(--accent);font-weight:600}
 
-.dock{position:relative;flex:none;margin-top:112px} /* the margin keeps the diagrams clear of the open strip */
-.strip{position:absolute;left:0;right:0;bottom:calc(100% + 10px);z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
-.strip::after{content:"";position:absolute;left:var(--px,40px);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:var(--panel);border:solid var(--line);border-width:0 1px 1px 0;transform:rotate(45deg)}
-.sh{display:flex;align-items:center;gap:8px;min-height:32px}
-.sh label{font-size:14px;font-weight:700;flex:1}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px;height:32px;flex:1}
-.seg button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:500;border-radius:6px;cursor:pointer;white-space:nowrap;padding:0 8px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.sr{display:flex;align-items:center;gap:12px}
-.sr input[type=range]{flex:1;height:40px;margin:0;accent-color:var(--cut);touch-action:pan-y}
-.in{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;height:40px;padding:0 10px;width:118px;flex:none}
-.in:focus-within{border-color:var(--cut);box-shadow:0 0 0 2px color-mix(in srgb,var(--cut) 30%,transparent)}
-.in input{flex:1;border:0;background:none;color:var(--ink);font:500 16px Archivo,sans-serif;outline:none;width:100%;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.dock{flex:none;background:var(--panel);border-top:1px solid var(--line);padding:14px var(--padR) max(8px,env(safe-area-inset-bottom,0px)) var(--padL);display:grid;gap:14px}
+.strip{display:grid;gap:10px}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.sh label{font-size:15px;font-weight:600;color:var(--ink)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--well);border-radius:7px;padding:2px;height:28px}
+.seg button{border:0;background:none;color:var(--mute);font-size:15px;font-weight:500;border-radius:5px;cursor:pointer;white-space:nowrap;padding:0 12px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.sr{display:flex;align-items:center;gap:16px}
+.sr input[type=range]{flex:1;height:28px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:pan-y;cursor:pointer}
+.sr input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:var(--well)}
+.sr input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--well)}
+.sr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:15px;margin-top:-5px;border:0;border-radius:8px;background:var(--accent)}
+.sr input[type=range]::-moz-range-thumb{width:22px;height:15px;border:0;border-radius:8px;background:var(--accent)}
+.sr input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.in{display:flex;align-items:center;background:var(--well);border-radius:5px;height:28px;padding:0 10px;width:88px;flex:none}
+.in:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.in input{flex:1;border:0;background:none;color:var(--ink);font:400 16px var(--font);outline:none;width:100%;padding:0;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 .in input::-webkit-outer-spin-button,.in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .in span{color:var(--mute);font-size:13px;white-space:nowrap;padding-left:4px}
 
-.bar{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px}
-.bar button{display:grid;justify-items:center;gap:1px;border:0;background:none;border-radius:10px;padding:6px 2px 5px;cursor:pointer;color:var(--mute)}
+.bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.bar button{display:grid;justify-items:center;gap:4px;border:0;background:none;border-radius:8px;padding:4px 2px;cursor:pointer;color:var(--mute)}
 .bar button:hover{color:var(--ink)}
-.bar button span{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
-.bar button[aria-pressed=true]{background:var(--bg);color:var(--cut);box-shadow:0 0 0 1px var(--line)}
+.bar button span{font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.bar button[aria-pressed=true]{color:var(--accent)}
 .bar .ico{width:24px;height:24px}
 
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:18px;width:min(92vw,380px);max-height:86%}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog h2{font-size:18px;font-weight:800;margin:0 0 14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:18px;width:min(92vw,380px);max-height:86%}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{font-size:18px;font-weight:700;margin:0 0 14px}
 .dl{font-size:14px;font-weight:500;color:var(--mute);margin-bottom:6px}
 .drow{display:flex;gap:8px;justify-content:space-between;margin-top:18px}
-.btn{height:40px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-size:14px;font-weight:500;cursor:pointer}
-.btn:hover{border-color:var(--ink)}
-.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-dialog .seg{height:40px}
-dialog .seg button{font-size:15px}
+.btn{height:40px;padding:0 16px;border:0;background:var(--well);color:var(--ink);border-radius:8px;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{color:var(--accent)}
+.btn:disabled{color:var(--mute);cursor:default}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+dialog .seg{height:40px;border-radius:8px}
+dialog .seg button{border-radius:6px}
 .cuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:6px;max-height:50vh;overflow:auto;padding:2px}
-.cuts div{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cuts div{display:flex;justify-content:space-between;gap:8px;background:var(--well);border-radius:6px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cuts i{font-style:normal;color:var(--mute)}
-@media(min-width:760px){.figs{grid-template-columns:repeat(8,minmax(0,1fr))}.figs b{font-size:20px}.figs span{font-size:12px}.flat{height:110px}}
+@media(min-width:760px){.figs{grid-template-columns:repeat(8,minmax(0,1fr))}.figs b{font-size:20px}.figs span{font-size:13px}.flat{height:110px}}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="top">
-    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9a20 20 0 0 0 26 0v8A26 26 0 0 1 3 17z" fill="#e9cf9b" stroke="#b8945a" stroke-width="1.2" stroke-linejoin="round"/><g stroke="#e8471c" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 12.6l.9 3.4"/><path d="M13 14l.4 3.4"/><path d="M19 14l-.4 3.4"/><path d="M23.5 12.6l-.9 3.4"/></g></svg>
-    <h1>Kerfulator</h1>
-    <button type="button" class="ib" id="listBtn" aria-label="Cut positions"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg></button>
+  <header class="head">
+    <div class="top">
+      <h1>Kerfulator</h1>
+      <button type="button" class="ib" id="listBtn" aria-label="Cut positions"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg></button>
+    </div>
+    <div class="figs" id="figs" aria-live="polite"></div>
   </header>
 
-  <div class="figs" id="figs" aria-live="polite"></div>
-  <p class="err" id="err" hidden></p>
-  <div class="fig"><svg id="bent" role="img" aria-label="Bent board with kerfs"></svg></div>
-  <div class="flat"><svg id="flat" role="img" aria-label="Flat cut layout"></svg></div>
+  <main class="stage">
+    <p class="err" id="err" hidden></p>
+    <div class="fig"><svg id="bent" role="img" aria-label="Bent board with kerfs"></svg></div>
+    <div class="flat"><svg id="flat" role="img" aria-label="Flat cut layout"></svg></div>
+  </main>
 
   <div class="dock">
   <div class="strip" id="strip" hidden>
@@ -164,7 +168,7 @@ function save(){try{localStorage.setItem('kerf',JSON.stringify(st))}catch(e){}}
 function fillBar(){
   for(const p of Object.keys(PAR)){
     const v=st[skey(p)];
-    $('v-'+p).textContent=p==='a'?(Number.isFinite(v)?+v.toFixed(1)+'°':'–'):fmt(v);
+    $('v-'+p).textContent=p==='a'?(Number.isFinite(v)?+v.toFixed(1)+'°':'–'):Number.isFinite(v)?fmt(v)+uName():'–';
   }
   $('v-u').textContent=uName();
   for(const b of $('bar').querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',b.dataset.p===open);
@@ -181,8 +185,6 @@ function fillStrip(){
   const r=$('rng');r.min=mn;r.max=mx;r.step=stp;r.value=Number.isFinite(v)?v:mn;
   $('num').value=Number.isFinite(v)?+v.toFixed(open==='a'?2:dp()+1):'';
   $('sUnit').textContent=open==='a'?'°':uName();
-  const b=$('bar').querySelector(`[data-p="${open}"]`).getBoundingClientRect(),s=el.getBoundingClientRect();
-  el.style.setProperty('--px',(b.left+b.width/2-s.left)+'px');
 }
 function fill(){setSeg($('units'),st.units);fillBar();fillStrip()}
 
@@ -211,19 +213,19 @@ function calc(){
 function figs(o){
   const ok=o&&o.n,u=uName(),inF=st.side==='in',f=v=>ok?fmt(v):'–';
   // the radius cell shows the face you did not enter; in tangent mode, the face the tangent is measured on
-  const rad=st.mode==='h'?['rad','',f(ok&&o.face),u,inF?'Inner radius':'Outer radius']:['other','',f(ok&&(inF?o.rout:o.rin)),u,inF?'Outer radius':'Inner radius'];
+  const rad=st.mode==='h'?['rad',f(ok&&o.face),u,inF?'Inner radius':'Outer radius']:['other',f(ok&&(inF?o.rout:o.rin)),u,inF?'Outer radius':'Inner radius'];
   const items=[
-    ['n','lead',ok?o.n:'–','','Kerfs'],
-    ['s','lead',f(ok&&o.s),u,'Spacing'],
-    ['d','',f(ok&&o.d),u,'Cut depth'],
-    ['first','',f(ok&&o.s/2),u,'First cut'],
-    ['L','',f(ok&&o.L),u,'Bend length'],
-    ['rib','',f(ok&&Math.max(0,o.rib)),u,'Between cuts'],
+    ['n',ok?o.n:'–','','Kerfs'],
+    ['s',f(ok&&o.s),u,'Spacing'],
+    ['d',f(ok&&o.d),u,'Cut depth'],
+    ['first',f(ok&&o.s/2),u,'First cut'],
+    ['L',f(ok&&o.L),u,'Bend length'],
+    ['rib',f(ok&&Math.max(0,o.rib)),u,'Between cuts'],
     rad,
-    ['close','',ok?Math.round(o.close/o.k*100)+'%':'–','','Kerf closes'],
+    ['close',ok?Math.round(o.close/o.k*100)+'%':'–','','Kerf closes'],
   ];
   if(!ok||(sel&&!items.some(i=>i[0]===sel)))sel=null;
-  $('figs').innerHTML=items.map(([k,c,v,un,l])=>`<button type="button" class="${c}" data-k="${k}" aria-pressed="${sel===k}"><b>${esc(v)}${un&&ok?`<small>${un}</small>`:''}</b><span>${l}</span></button>`).join('');
+  $('figs').innerHTML=items.map(([k,v,un,l])=>`<button type="button" data-k="${k}" aria-pressed="${sel===k}"><span>${l}</span><b>${esc(v)}${un&&ok?un:''}</b></button>`).join('');
 }
 
 function drawBent(){
@@ -256,15 +258,15 @@ function drawBent(){
   let kerfs='';
   if(o.n<=400)for(let i=0;i<o.n;i++){
     const g=kg(i),half=gap/2/o.rin,hi=allHi||(sel==='d'&&i===mid)||(sel==='s'&&i<2);
-    const col=hi?'var(--hi)':'var(--cut)';
+    const col=hi?'var(--accent)':'var(--bg)';
     kerfs+=`<path d="M${XY(P(o.rin,g-half))}L${XY(P(rh,g))}L${XY(P(o.rin,g+half))}Z" fill="${col}" stroke="${col}" stroke-width="${hi?2.4:(o.n>120?.6:1.2)}"/>`;
   }
   const off=12/sc;
-  const tick=(g,r1,r2)=>`<line x1="${X(P(r1,g))}" y1="${Y(P(r1,g))}" x2="${X(P(r2,g))}" y2="${Y(P(r2,g))}" stroke="var(--hi)" stroke-width="1.5"/>`;
+  const tick=(g,r1,r2)=>`<line x1="${X(P(r1,g))}" y1="${Y(P(r1,g))}" x2="${X(P(r2,g))}" y2="${Y(P(r2,g))}" stroke="var(--accent)" stroke-width="1.5"/>`;
   // dimension along an arc just outside the outer face
   const arcDim=(ga,gb,label)=>{
     const r=o.rout+off,gm=(ga+gb)/2,lp=P(r+14/sc,gm);
-    return `<path d="M${XY(P(r,ga))}${arc(r,ga,gb)}" fill="none" stroke="var(--hi)" stroke-width="2"/>${tick(ga,o.rout,r+6/sc)}${tick(gb,o.rout,r+6/sc)}<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${label}</text>`;
+    return `<path d="M${XY(P(r,ga))}${arc(r,ga,gb)}" fill="none" stroke="var(--accent)" stroke-width="2"/>${tick(ga,o.rout,r+6/sc)}${tick(gb,o.rout,r+6/sc)}<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${label}</text>`;
   };
   let ann='';
   if(sel==='L')ann=arcDim(a0,a1,fmt(o.L));
@@ -272,7 +274,7 @@ function drawBent(){
   if(sel==='s'&&o.n>1)ann=arcDim(kg(0),kg(1),fmt(o.s));
   if(sel==='rib'){
     const g0=o.n>1?kg(0):a0,g1=o.n>1?kg(1):a1;
-    ann=`<path d="M${XY(P(o.rin,g0))}L${XY(P(o.rout,g0))}${arc(o.rout,g0,g1)}L${XY(P(o.rin,g1))}${arc(o.rin,g1,g0,0)}Z" fill="var(--hi)" fill-opacity=".35" stroke="var(--hi)" stroke-width="1.5"/>`;
+    ann=`<path d="M${XY(P(o.rin,g0))}L${XY(P(o.rout,g0))}${arc(o.rout,g0,g1)}L${XY(P(o.rin,g1))}${arc(o.rin,g1,g0,0)}Z" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1.5"/>`;
   }
   if(sel==='d'){
     const g=kg(mid),lp=P(o.rin-16/sc,g);
@@ -287,22 +289,22 @@ function drawBent(){
   const rp=P(rl,gr),lp=P(Math.max(rl-44/sc,rl*.5),gr);
   let radius='';
   if(st.mode==='r'||rHi){
-    const col=rHi?'var(--hi)':'var(--ink)';
-    radius=`${rHi?`<path d="M${XY(P(rl,a0))}${arc(rl,a0,a1)}" fill="none" stroke="var(--hi)" stroke-width="3"/>`:''}
+    const col=rHi?'var(--accent)':'var(--mute)';
+    radius=`${rHi?`<path d="M${XY(P(rl,a0))}${arc(rl,a0,a1)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`:''}
     <line x1="${X([0,0])}" y1="${Y([0,0])}" x2="${X(rp)}" y2="${Y(rp)}" stroke="${col}" stroke-width="${rHi?2:1}" ${rHi?'':'stroke-dasharray="4 4"'}/>
-    <text ${rHi?'class="h"':''} x="${+X(lp)+8}" y="${Y(lp)}" ${rHi?'':'fill="var(--ink)"'}>R ${fmt(rl)}</text>`;
+    <text ${rHi?'class="h"':''} x="${+X(lp)+8}" y="${Y(lp)}" ${rHi?'':'fill="var(--mute)"'}>R ${fmt(rl)}</text>`;
   }
   // tangent length: from the corner where the straight lines meet to each end of the chosen face
   let depth='';
   if(corner&&!rHi){
     const f=o.face,c0=P(f,a0),c1=P(f,a1);
-    const lab=(p,anchor)=>{const lx=(+X(p)+ +X(corner))/2,ly=(+Y(p)+ +Y(corner))/2;return `<text x="${lx+(anchor==='end'?-10:10)}" y="${ly+14}" text-anchor="${anchor}" fill="var(--ink)">${fmt(o.h)}</text>`};
-    depth=`<path d="M${XY(c0)}L${XY(corner)}L${XY(c1)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>
-    ${[c0,c1].map(p=>`<circle cx="${X(p)}" cy="${Y(p)}" r="3" fill="var(--ink)"/>`).join('')}<circle cx="${X(corner)}" cy="${Y(corner)}" r="3" fill="var(--ink)"/>
+    const lab=(p,anchor)=>{const lx=(+X(p)+ +X(corner))/2,ly=(+Y(p)+ +Y(corner))/2;return `<text x="${lx+(anchor==='end'?-10:10)}" y="${ly+14}" text-anchor="${anchor}" fill="var(--mute)">${fmt(o.h)}</text>`};
+    depth=`<path d="M${XY(c0)}L${XY(corner)}L${XY(c1)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    ${[c0,c1].map(p=>`<circle cx="${X(p)}" cy="${Y(p)}" r="3" fill="var(--mute)"/>`).join('')}<circle cx="${X(corner)}" cy="${Y(corner)}" r="3" fill="var(--mute)"/>
     ${lab(c0,'end')}${lab(c1,'start')}`;
   }
-  const centre=showC?`<circle cx="${X([0,0])}" cy="${Y([0,0])}" r="3" fill="var(--ink)"/><text x="${X([0,0])}" y="${+Y([0,0])-8}" text-anchor="middle">${+o.a.toFixed(1)}°</text>`:'';
-  s.innerHTML=`<path d="${board}" fill="var(--ply)" stroke="var(--plyEdge)" stroke-width="1.5" stroke-linejoin="round"/>${sel==='rib'?ann:''}${kerfs}${sel==='rib'?'':ann}${radius}${depth}${centre}`;
+  const centre=showC?`<circle cx="${X([0,0])}" cy="${Y([0,0])}" r="3" fill="var(--mute)"/><text x="${X([0,0])}" y="${+Y([0,0])-8}" text-anchor="middle">${+o.a.toFixed(1)}°</text>`:'';
+  s.innerHTML=`<path d="${board}" fill="var(--board)" stroke="var(--board)" stroke-width="3" stroke-linejoin="round"/>${sel==='rib'?ann:''}${kerfs}${sel==='rib'?'':ann}${radius}${depth}${centre}`;
 }
 
 function drawFlat(){
@@ -315,24 +317,24 @@ function drawFlat(){
   let cuts='';
   if(o.n<=400)o.pos.forEach((p,i)=>{
     const hi=allHi||(sel==='d'&&i===0)||(sel==='s'&&i<2)||(sel==='first'&&i===0);
-    cuts+=`<rect x="${(kx(i)-kw/2).toFixed(1)}" y="${by}" width="${kw.toFixed(1)}" height="${kd.toFixed(1)}" fill="${hi?'var(--hi)':'var(--cut)'}"/>`;
+    cuts+=`<rect x="${(kx(i)-kw/2).toFixed(1)}" y="${by}" width="${kw.toFixed(1)}" height="${kd.toFixed(1)}" fill="${hi?'var(--accent)':'var(--bg)'}"/>`;
   });
   // horizontal dimension with end ticks; label beside it when the span is short
   const hdim=(xa,xb,y,label)=>{
     const short=xb-xa<60;
-    return `<path d="M${xa} ${y}H${xb}M${xa} ${y-5}V${y+5}M${xb} ${y-5}V${y+5}" stroke="var(--hi)" stroke-width="2"/><text class="h" x="${short?xb+6:(xa+xb)/2}" y="${y+(short?4:16)}" text-anchor="${short?'start':'middle'}">${label}</text>`;
+    return `<path d="M${xa} ${y}H${xb}M${xa} ${y-5}V${y+5}M${xb} ${y-5}V${y+5}" stroke="var(--accent)" stroke-width="2"/><text class="h" x="${short?xb+6:(xa+xb)/2}" y="${y+(short?4:16)}" text-anchor="${short?'start':'middle'}">${label}</text>`;
   };
   const yb=by+bh+12;
   let ann='',under='';
   if(sel==='L')ann=hdim(zx,zx+zw,yb,fmt(o.L));
   if(sel==='first')ann=hdim(zx,kx(0),yb,fmt(o.s/2));
   if(sel==='s'&&o.n>1)ann=hdim(kx(0),kx(1),yb,fmt(o.s));
-  if(sel==='d'){const x=kx(0)+kw/2+8;ann=`<path d="M${x} ${by}V${by+kd}M${x-4} ${by}H${x+4}M${x-4} ${by+kd}H${x+4}" stroke="var(--hi)" stroke-width="2"/><text class="h" x="${x+7}" y="${by+kd/2+4}">${fmt(o.d)}</text>`}
-  if(sel==='rib'&&o.n>1){const xa=kx(0)+kw/2,xb=kx(1)-kw/2;under=`<rect x="${xa}" y="${by}" width="${Math.max(0,xb-xa)}" height="${bh}" fill="var(--hi)" fill-opacity=".35"/>`;ann=hdim(xa,xb,yb,fmt(o.rib))}
-  const bLab=sel==='L'?'':`<text x="${zx+zw/2}" y="${by-9}" text-anchor="middle" fill="var(--ink)">Bend ${fmt(o.L)}</text>`;
-  s.innerHTML=`<rect x="${m}" y="${by}" width="${W-2*m}" height="${bh}" fill="var(--ply)" stroke="var(--plyEdge)" stroke-width="1.5"/>${under}
-  <line x1="${zx}" y1="${by-12}" x2="${zx}" y2="${by+bh+6}" stroke="var(--ink)" stroke-dasharray="3 3"/>
-  <line x1="${zx+zw}" y1="${by-12}" x2="${zx+zw}" y2="${by+bh+6}" stroke="var(--ink)" stroke-dasharray="3 3"/>
+  if(sel==='d'){const x=kx(0)+kw/2+8;ann=`<path d="M${x} ${by}V${by+kd}M${x-4} ${by}H${x+4}M${x-4} ${by+kd}H${x+4}" stroke="var(--accent)" stroke-width="2"/><text class="h" x="${x+7}" y="${by+kd/2+4}">${fmt(o.d)}</text>`}
+  if(sel==='rib'&&o.n>1){const xa=kx(0)+kw/2,xb=kx(1)-kw/2;under=`<rect x="${xa}" y="${by}" width="${Math.max(0,xb-xa)}" height="${bh}" fill="var(--accent)" fill-opacity=".35"/>`;ann=hdim(xa,xb,yb,fmt(o.rib))}
+  const bLab=sel==='L'?'':`<text x="${zx+zw/2}" y="${by-9}" text-anchor="middle" fill="var(--mute)">Bend ${fmt(o.L)}</text>`;
+  s.innerHTML=`<rect x="${m}" y="${by}" width="${W-2*m}" height="${bh}" rx="2" fill="var(--board)"/>${under}
+  <line x1="${zx}" y1="${by-12}" x2="${zx}" y2="${by+bh+6}" stroke="var(--mute)" stroke-dasharray="3 3"/>
+  <line x1="${zx+zw}" y1="${by-12}" x2="${zx+zw}" y2="${by+bh+6}" stroke="var(--mute)" stroke-dasharray="3 3"/>
   ${bLab}${cuts}${ann}`;
 }
 
