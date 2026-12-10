@@ -40,3 +40,7 @@ The numbers come from geometry and assume the wood bends evenly. Make a test ben
 ## Running it
 
 It's one HTML file with no build step and no dependencies. Open `index.html` in a browser, or serve the folder from any static host. The page loads the Archivo font from Google Fonts and falls back to the system font without it. Your last inputs are saved in the browser's local storage.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
