@@ -33,6 +33,7 @@ Click any result to highlight it on the drawings of the bent board and the flat 
 - Each kerf hinges at the top of the uncut skin. When the bend is done, a kerf can close by at most one blade width at the inside face.
 - Fewest kerfs = bend angle (radians) × cut depth ÷ blade thickness, rounded up. Because of the rounding, each kerf usually closes a little less than fully.
 - Bend length is measured at the middle of the uncut skin. Kerfs are spread evenly along it, with the first half a spacing in from the start.
+- The wood between kerfs stays straight, so the board turns only at the kerfs and the bend is a run of flat facets. Each facet touches the radius halfway between two kerfs. The straight ends run right up to the first and last kerf, so the start of the bend, where the tangent length is measured to, sits half a spacing before the first kerf on the straight part. The drawing shows the board this way.
 - Radius from tangent length = tangent length ÷ tan(angle ÷ 2).
 
 The numbers come from geometry and assume the wood bends evenly. Make a test bend in scrap before cutting the real piece.
