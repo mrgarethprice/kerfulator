@@ -281,8 +281,17 @@ function drawBent(){
   const lead=full?0:Math.max(o.rout*.2,o.t*3);
   const P=(rad,g)=>[rad*Math.cos(g),rad*Math.sin(g)];
   const legEnd=(g,dir,rad)=>{const [x,y]=P(rad,g);return [x+dir*lead*Math.sin(g),y-dir*lead*Math.cos(g)]};
+  // the wood between cuts stays straight and the board turns only at the cuts, so each face is a run of
+  // straight facets that touch the even circle midway between cuts and meet at the cuts, a little outside it
+  const ph=th/o.n;
+  const kg=i=>a0+ph*(i+.5);
+  // point on a faceted face at angle g: each facet touches radius rad at a whole step of ph from a0
+  const Pf=(rad,g)=>{const b=a0+ph*Math.round((g-a0)/ph);return P(rad/Math.cos(Math.min(Math.abs(g-b),1.4)),g)};
+  const ang=j=>j===0?a0:j>o.n?a1:kg(j-1); // node 0: start of bend, 1…n: cuts, n+1: end
+  const node=(rad,j)=>Pf(rad,ang(j));
+  const face=(rad,ja,jb)=>{let d='';for(let j=ja;j!==jb+Math.sign(jb-ja);j+=Math.sign(jb-ja))d+='L'+XY(node(rad,j));return d};
   const pts=[];
-  for(let i=0;i<=60;i++){const g=a0+th*i/60;pts.push(P(o.rout,g),P(o.rin,g))}
+  for(let j=0;j<=o.n+1;j++)pts.push(node(o.rout,j),node(o.rin,j));
   const showC=th>=PI/3;
   if(showC)pts.push([0,0]);
   const corner=st.mode==='h'&&th<PI?[0,o.face/Math.cos(th/2)]:null; // where the two straight lines meet
@@ -293,37 +302,37 @@ function drawBent(){
   const mx=W<520?30:40,my=H<260?22:34,sc=Math.min((W-2*mx)/(x1-x0||1),(H-2*my)/(y1-y0||1));
   const ox=(W-(x1-x0)*sc)/2-x0*sc,oy=(H-(y1-y0)*sc)/2-y0*sc;
   const X=p=>(ox+p[0]*sc).toFixed(1),Y=p=>(oy+p[1]*sc).toFixed(1),XY=p=>X(p)+','+Y(p);
-  const arc=(rad,ga,gb,sw=1)=>`A${(rad*sc).toFixed(1)},${(rad*sc).toFixed(1)} 0 ${Math.abs(gb-ga)>PI?1:0} ${sw} ${XY(P(rad,gb))}`;
   let board;
-  if(!full)board=`M${XY(legEnd(a0,1,o.rout))}L${XY(P(o.rout,a0))}${arc(o.rout,a0,a1)}L${XY(legEnd(a1,-1,o.rout))}L${XY(legEnd(a1,-1,o.rin))}L${XY(P(o.rin,a1))}${arc(o.rin,a1,a0,0)}L${XY(legEnd(a0,1,o.rin))}Z`;
-  else board=`M${XY(P(o.rout,a0))}${arc(o.rout,a0,a1)}L${XY(P(o.rin,a1))}${arc(o.rin,a1,a0,0)}Z`;
-  const kg=i=>a0+th*(i+.5)/o.n;
+  if(!full)board=`M${XY(legEnd(a0,1,o.rout))}${face(o.rout,0,o.n+1)}L${XY(legEnd(a1,-1,o.rout))}L${XY(legEnd(a1,-1,o.rin))}${face(o.rin,o.n+1,0)}L${XY(legEnd(a0,1,o.rin))}Z`;
+  else board=`M${XY(node(o.rout,0))}${face(o.rout,0,o.n+1)}${face(o.rin,o.n+1,0)}Z`;
   const mid=Math.floor(o.n/2);
   const gap=Math.max(0,o.k-o.close), rh=o.rout-o.w;
   const allHi=sel==='n'||sel==='close';
   let kerfs='';
   if(o.n<=400)for(let i=0;i<o.n;i++){
-    const g=kg(i),half=gap/2/o.rin,hi=allHi||(sel==='d'&&i===mid)||(sel==='s'&&i<2);
+    // the cut hinges at the top of the skin; what's left of its opening sits between the two facets either side
+    const v=node(o.rin,i+1),bb=a0+ph*i,ba=bb+ph,hi=allHi||(sel==='d'&&i===mid)||(sel==='s'&&i<2);
+    const p0=[v[0]+Math.sin(bb)*gap/2,v[1]-Math.cos(bb)*gap/2],p1=[v[0]-Math.sin(ba)*gap/2,v[1]+Math.cos(ba)*gap/2];
     const col=hi?'var(--accent)':'var(--bg)';
-    kerfs+=`<path d="M${XY(P(o.rin,g-half))}L${XY(P(rh,g))}L${XY(P(o.rin,g+half))}Z" fill="${col}" stroke="${col}" stroke-width="${hi?2.4:(o.n>120?.6:1.2)}"/>`;
+    kerfs+=`<path d="M${XY(p0)}L${XY(node(rh,i+1))}L${XY(p1)}Z" fill="${col}" stroke="${col}" stroke-width="${hi?2.4:(o.n>120?.6:1.2)}"/>`;
   }
   const off=12/sc;
-  const tick=(g,r1,r2)=>`<line x1="${X(P(r1,g))}" y1="${Y(P(r1,g))}" x2="${X(P(r2,g))}" y2="${Y(P(r2,g))}" stroke="var(--accent)" stroke-width="1.5"/>`;
-  // dimension along an arc just outside the outer face
-  const arcDim=(ga,gb,label)=>{
-    const r=o.rout+off,gm=(ga+gb)/2,lp=P(r+14/sc,gm);
-    return `<path d="M${XY(P(r,ga))}${arc(r,ga,gb)}" fill="none" stroke="var(--accent)" stroke-width="2"/>${tick(ga,o.rout,r+6/sc)}${tick(gb,o.rout,r+6/sc)}<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${label}</text>`;
+  const tick=(g,r1,r2)=>`<line x1="${X(Pf(r1,g))}" y1="${Y(Pf(r1,g))}" x2="${X(Pf(r2,g))}" y2="${Y(Pf(r2,g))}" stroke="var(--accent)" stroke-width="1.5"/>`;
+  // dimension following the outer face, just outside it, between two nodes
+  const dim=(ja,jb,label)=>{
+    const r=o.rout+off,ga=ang(ja),gb=ang(jb),lp=Pf(r+14/sc,(ga+gb)/2);
+    return `<path d="M${XY(node(r,ja))}${face(r,ja,jb)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${tick(ga,o.rout,r+6/sc)}${tick(gb,o.rout,r+6/sc)}<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${label}</text>`;
   };
   let ann='';
-  if(sel==='L')ann=arcDim(a0,a1,fmt(o.L));
-  if(sel==='first')ann=arcDim(a0,kg(0),fmt(o.s/2));
-  if(sel==='s'&&o.n>1)ann=arcDim(kg(0),kg(1),fmt(o.s));
+  if(sel==='L')ann=dim(0,o.n+1,fmt(o.L));
+  if(sel==='first')ann=dim(0,1,fmt(o.s/2));
+  if(sel==='s'&&o.n>1)ann=dim(1,2,fmt(o.s));
   if(sel==='rib'){
-    const g0=o.n>1?kg(0):a0,g1=o.n>1?kg(1):a1;
-    ann=`<path d="M${XY(P(o.rin,g0))}L${XY(P(o.rout,g0))}${arc(o.rout,g0,g1)}L${XY(P(o.rin,g1))}${arc(o.rin,g1,g0,0)}Z" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1.5"/>`;
+    const j0=o.n>1?1:0,j1=o.n>1?2:o.n+1;
+    ann=`<path d="M${XY(node(o.rin,j0))}${face(o.rout,j0,j1)}${face(o.rin,j1,j0)}Z" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1.5"/>`;
   }
   if(sel==='d'){
-    const g=kg(mid),lp=P(o.rin-16/sc,g);
+    const g=kg(mid),lp=Pf(o.rin-16/sc,g);
     ann=`<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${fmt(o.d)}</text>`;
   }
   // radius line: chosen face by default, the other face when that figure is picked
@@ -331,12 +340,13 @@ function drawBent(){
   const useOther=sel==='other';
   const rl=(inF!==useOther)?o.rin:o.rout;
   const rHi=sel==='rad'||sel==='other';
-  const gr=PI/2+Math.min(th/2,PI/2)*.5;
+  // drawn to where a facet touches the circle, midway between two cuts
+  const gr=a0+ph*Math.round((PI/2+Math.min(th/2,PI/2)*.5-a0)/ph);
   const rp=P(rl,gr),lp=P(Math.max(rl-44/sc,rl*.5),gr);
   let radius='';
   if(st.mode==='r'||rHi){
     const col=rHi?'var(--accent)':'var(--mute)';
-    radius=`${rHi?`<path d="M${XY(P(rl,a0))}${arc(rl,a0,a1)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`:''}
+    radius=`${rHi?`<path d="M${XY(node(rl,0))}${face(rl,0,o.n+1)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`:''}
     <line x1="${X([0,0])}" y1="${Y([0,0])}" x2="${X(rp)}" y2="${Y(rp)}" stroke="${col}" stroke-width="${rHi?2:1}" ${rHi?'':'stroke-dasharray="4 4"'}/>
     <text ${rHi?'class="h"':''} x="${+X(lp)+8}" y="${Y(lp)}" ${rHi?'':'fill="var(--mute)"'}>R ${fmt(rl)}</text>`;
   }
