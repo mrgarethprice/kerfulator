@@ -179,7 +179,7 @@ const DEF={units:'mm',side:'in',mode:'r',t:18,w:3,a:90,r:150,h:150,k:3.2};
 let st={...DEF};
 try{const s=JSON.parse(localStorage.getItem('kerf')||'null');if(s&&typeof s==='object')st={...DEF,...s}}catch(e){}
 const lenKeys=['t','w','r','h','k'];
-let res=null,sel=null,open='r';
+let res=null,sel='n',open='r';
 
 // toolbar items: title, and slider [min, max, step] per unit
 const PAR={
@@ -270,8 +270,9 @@ function figs(o){
     rad,
     ['close',ok?Math.round(o.close/o.k*100)+'%':'–','','Kerf closes'],
   ];
-  if(!ok||(sel&&!items.some(i=>i[0]===sel)))sel=null;
-  $('figs').innerHTML=items.map(([k,v,un,l])=>`<button type="button" data-k="${k}" aria-pressed="${sel===k}"><span>${l}</span><b>${esc(v)}${un&&ok?un:''}</b></button>`).join('');
+  // one figure is always picked; the radius figure changes key with the mode, so carry the pick across
+  if(!items.some(i=>i[0]===sel))sel=sel==='rad'||sel==='other'?rad[0]:'n';
+  $('figs').innerHTML=items.map(([k,v,un,l])=>`<button type="button" data-k="${k}" aria-pressed="${!!ok&&sel===k}"><span>${l}</span><b>${esc(v)}${un&&ok?un:''}</b></button>`).join('');
 }
 
 function drawBent(){
@@ -437,7 +438,7 @@ $('mode').addEventListener('click',e=>{
 });
 $('figs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b||!res||!res.n)return;
-  sel=sel===b.dataset.k?null:b.dataset.k;
+  sel=b.dataset.k;
   for(const x of $('figs').children)x.setAttribute('aria-pressed',x.dataset.k===sel);
   drawBent();drawFlat();
 });
@@ -456,7 +457,7 @@ for(const u of document.querySelectorAll('.useg'))u.addEventListener('click',e=>
   for(const i of lenKeys)if(Number.isFinite(st[i]))st[i]=+(st[i]*f).toFixed(v==='in'?4:2);
   st.units=v;fill();save();render();
 });
-for(const b of document.querySelectorAll('[data-reset]'))b.addEventListener('click',()=>{st={...DEF};sel=null;fill();save();render()});
+for(const b of document.querySelectorAll('[data-reset]'))b.addEventListener('click',()=>{st={...DEF};sel='n';fill();save();render()});
 for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',async()=>{
   if(!res||res.err)return;
   const txt=res.pos.map((p,i)=>`${i+1}\t${fmtFix(p)} ${uName()}`).join('\n');
