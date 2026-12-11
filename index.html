@@ -61,8 +61,11 @@ svg text.h{fill:var(--accent);font-weight:600}
 .in input{flex:1;border:0;background:none;color:var(--ink);font:400 16px var(--font);outline:none;width:100%;padding:0;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 .in input::-webkit-outer-spin-button,.in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .in span{color:var(--mute);font-size:13px;white-space:nowrap;padding-left:4px}
+.ends{display:flex;justify-content:space-between;align-items:center;margin:-6px 104px 0 0;font-size:12px;color:var(--mute)}
+.ends button{border:0;background:none;color:var(--mute);font-size:12px;padding:2px 8px;border-radius:5px;cursor:pointer}
+.ends button:hover{color:var(--accent)}
 
-.bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.bar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .bar button{display:grid;justify-items:center;gap:4px;border:0;background:none;border-radius:8px;padding:4px 2px;cursor:pointer;color:var(--mute)}
 .bar button:hover{color:var(--ink)}
 .bar button span{font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
@@ -149,6 +152,7 @@ dialog .seg button{border-radius:6px}
 
   <nav class="bar" id="bar">
     <button type="button" data-p="r" aria-pressed="false" aria-label="Radius or tangent length"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20A16 16 0 0 1 20 4"/><path d="M20 20L8.7 8.7"/><circle cx="20" cy="20" r="1.3" fill="currentColor"/></svg><span id="v-r"></span></button>
+    <button type="button" data-p="e" aria-pressed="false" aria-label="Curve shape"><svg class="ico" viewBox="0 0 24 24"><path d="M2 18h3.5C10 18 9.5 6 12 6s2 12 6.5 12H22"/></svg><span id="v-e"></span></button>
     <button type="button" data-p="k" aria-pressed="false" aria-label="Blade thickness"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="9" stroke-width="2.6" stroke-dasharray="1.3 2.234" stroke-linecap="butt"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span id="v-k"></span></button>
     <button type="button" data-p="a" aria-pressed="false" aria-label="Bend angle"><svg class="ico" viewBox="0 0 24 24"><path d="M21 20H4L15 5"/><path d="M12 20a8 8 0 0 0-3.3-6.4"/></svg><span id="v-a"></span></button>
     <button type="button" data-p="t" aria-pressed="false" aria-label="Material thickness"><svg class="ico" viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="1"/><path d="M20.5 6v12M18.5 8l2-2 2 2M18.5 16l2 2 2-2"/></svg><span id="v-t"></span></button>
@@ -175,7 +179,7 @@ dialog .seg button{border-radius:6px}
 {
 const $=id=>document.getElementById(id);
 const PI=Math.PI;
-const DEF={units:'mm',side:'in',mode:'r',t:18,w:3,a:90,r:150,h:150,k:3.2};
+const DEF={units:'mm',side:'in',mode:'r',t:18,w:3,a:90,r:150,h:150,k:3.2,e:0};
 let st={...DEF};
 try{const s=JSON.parse(localStorage.getItem('kerf')||'null');if(s&&typeof s==='object')st={...DEF,...s}}catch(e){}
 const lenKeys=['t','w','r','h','k'];
@@ -184,6 +188,7 @@ let res=null,sel=null,open='r';
 // toolbar items: title, and slider [min, max, step] per unit
 const PAR={
   r:{title:()=>st.mode==='h'?'Tangent length':'Radius',mm:[10,1000,1],in:[.5,40,.0625]},
+  e:{title:()=>'Curve shape',pct:[-100,100,5]},
   k:{title:()=>'Blade thickness',mm:[.5,6,.1],in:[.02,.25,.005]},
   a:{title:()=>'Bend angle',deg:()=>[1,st.mode==='h'?179:360,1]},
   t:{title:()=>'Material thickness',mm:[3,50,.5],in:[.125,2,.0625]},
@@ -203,7 +208,7 @@ function save(){try{localStorage.setItem('kerf',JSON.stringify(st))}catch(e){}}
 function fillBar(){
   for(const p of Object.keys(PAR)){
     const v=st[skey(p)];
-    $('v-'+p).textContent=p==='a'?(Number.isFinite(v)?+v.toFixed(1)+'°':'–'):Number.isFinite(v)?fmt(v)+uName():'–';
+    $('v-'+p).textContent=!Number.isFinite(v)?'–':p==='a'?+v.toFixed(1)+'°':p==='e'?(v?(v>0?'+':'−')+Math.abs(Math.round(v))+'%':'Even'):fmt(v)+uName();
   }
   $('v-u').textContent=uName();
   for(const b of $('bar').querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',b.dataset.p===open);
@@ -215,19 +220,21 @@ $('ctls').innerHTML=Object.keys(PAR).map(p=>`<div class="ctl" data-p="${p}">
       <div class="seg" id="mode"><button type="button" data-v="r" aria-pressed="true">Radius</button><button type="button" data-v="h" aria-pressed="false">Tangent</button></div>
       <div class="seg" id="side"><button type="button" data-v="in" aria-pressed="true">Inside</button><button type="button" data-v="out" aria-pressed="false">Outside</button></div>
     </div>`:''}</div>
-  <div class="sr"><input type="range" aria-labelledby="lab-${p}"><div class="in"><input id="num-${p}" type="number" inputmode="decimal" step="any" min="0"><span></span></div></div>
+  <div class="sr"><input type="range" aria-labelledby="lab-${p}"><div class="in"><input id="num-${p}" type="number" inputmode="decimal" step="any"><span></span></div></div>${p==='e'?`
+  <div class="ends"><span>Blunter</span><button type="button" id="even">Even</button><span>Sharper</span></div>`:''}
 </div>`).join('');
-const numVal=(p,v)=>+v.toFixed(p==='a'?2:dp()+1);
+const numVal=(p,v)=>+v.toFixed(p==='a'?2:p==='e'?0:dp()+1);
 
 function fillCtls(){
   for(const c of $('ctls').children){
     const p=c.dataset.p,P=PAR[p],v=st[skey(p)],[rng,num]=c.querySelectorAll('input');
     c.classList.toggle('on',p===open);
     c.querySelector('.lab').textContent=P.title();
-    const [mn,mx,stp]=p==='a'?P.deg():P[st.units];
+    const [mn,mx,stp]=p==='a'?P.deg():P.pct||P[st.units];
     rng.min=mn;rng.max=mx;rng.step=stp;rng.value=Number.isFinite(v)?v:mn;
+    num.min=p==='e'?mn:0;
     num.value=Number.isFinite(v)?numVal(p,v):'';
-    c.querySelector('.in span').textContent=p==='a'?'°':uName();
+    c.querySelector('.in span').textContent=p==='a'?'°':p==='e'?'%':uName();
   }
   setSeg($('mode'),st.mode);setSeg($('side'),st.side);
   $('rSub').textContent=st.side==='in'?'Inside':'Outside';
@@ -237,22 +244,32 @@ function fill(){for(const u of document.querySelectorAll('.useg'))setSeg(u,st.un
 // tangent length: distance from the corner where the two straight lines meet to each end of the curve
 const tanLen=(R,th)=>R*Math.tan(th/2);
 
+// curve shape: u runs 0→1 through the kerfs and spread(u) is the share of the bend length before it.
+// e>0 bunches the kerfs toward the middle (sharper), e<0 toward the ends (blunter); the kerf
+// density at any point is 1+e·cos(2πu) times the even density, so |e| stays below 1.
+const shape=()=>st.e/100*.75;
+const spread=(u,e)=>u+e*Math.sin(2*PI*u)/(2*PI);
+
 function calc(){
   const {t,w,a,k}=st;const u=st.units;const v=st[skey('r')];
   if(![t,w,a,v,k].every(x=>Number.isFinite(x)&&x>0))return {err:'Every value needs a number above zero.'};
   if(w>=t)return {err:'Uncut skin must be thinner than the material.'};
   if(a>360)return {err:'Bend angle can be at most 360°.'};
   if(st.mode==='h'&&a>=180)return {err:'Tangent length works for bends under 180°. Use radius for 180° or more.'};
+  if(!(Math.abs(st.e)<=100))return {err:'Curve shape must be between −100 and 100.'};
   const th=a*PI/180, d=t-w;
   const face=st.mode==='h'?v/Math.tan(th/2):v; // radius of the chosen face
   const rin=st.side==='in'?face:face-t, rout=rin+t;
   if(rin<=0)return {err:st.mode==='h'?'This tangent length gives an inside radius of zero or less. Increase it or measure it on the inside face.':'Outside radius must be larger than the material thickness.'};
-  const L=(rout-w/2)*th;            // flat length of the bend zone, measured at the middle of the skin
+  const rm=rout-w/2, L=rm*th;       // flat length of the bend zone, measured at the middle of the skin
   const n=Math.max(1,Math.ceil(th*d/k-1e-9)); // each kerf can close by at most one blade width at the face
-  const s=L/n, rib=s-k, close=th*d/n;
-  const pos=Array.from({length:n},(_,i)=>s/2+i*s);
-  const out={t,w,a,rin,rout,face,h:tanLen(face,th),th,d,L,n,s,rib,close,k,pos,u};
-  if(rib<=0)out.err='Radius is too tight: the kerfs would overlap. Use a larger radius, a thicker blade or a thinner skin.';
+  const e=shape(), even=e===0;
+  const s=L/n, close=th*d/n;
+  const pos=Array.from({length:n},(_,i)=>L*spread((i+.5)/n,e));
+  const rib=(even||n<2?s:Math.min(...pos.slice(1).map((p,i)=>p-pos[i])))-k; // narrowest wood between cuts
+  const out={t,w,a,rin,rout,rm,face,h:tanLen(face,th),th,d,L,n,s,rib,close,k,pos,u,e,even};
+  if(!even&&(rib<=0||rin-rm*Math.abs(e)<=0))out.err='The kerfs bunch up too tightly at this curve shape. Make the shape more even, or use a larger radius, a thicker blade or a thinner skin.';
+  else if(rib<=0)out.err='Radius is too tight: the kerfs would overlap. Use a larger radius, a thicker blade or a thinner skin.';
   return out;
 }
 
@@ -262,11 +279,11 @@ function figs(o){
   const rad=st.mode==='h'?['rad',f(ok&&o.face),u,inF?'Inner radius':'Outer radius']:['other',f(ok&&(inF?o.rout:o.rin)),u,inF?'Outer radius':'Inner radius'];
   const items=[
     ['n',ok?o.n:'–','','Kerfs'],
-    ['s',f(ok&&o.s),u,'Spacing'],
+    ok&&!o.even?['s','Varies','','Spacing']:['s',f(ok&&o.s),u,'Spacing'],
     ['d',f(ok&&o.d),u,'Cut depth'],
-    ['first',f(ok&&o.s/2),u,'First cut'],
+    ['first',f(ok&&o.pos[0]),u,'First cut'],
     ['L',f(ok&&o.L),u,'Bend length'],
-    ['rib',f(ok&&Math.max(0,o.rib)),u,'Between cuts'],
+    ok&&!o.even?['rib','Varies','','Between cuts']:['rib',f(ok&&Math.max(0,o.rib)),u,'Between cuts'],
     rad,
     ['close',ok?Math.round(o.close/o.k*100)+'%':'–','','Kerf closes'],
   ];
@@ -277,74 +294,91 @@ function figs(o){
 function drawBent(){
   const s=$('bent'),W=s.clientWidth,H=s.clientHeight;
   const o=res;if(!o||!o.n||W<40||H<40){s.innerHTML='';return}
-  const th=o.th,a0=PI/2-th/2,a1=PI/2+th/2,full=th>=PI*1.9;
+  const th=o.th,e=o.e,a0=PI/2-th/2,full=th>=PI*1.9;
   const lead=full?0:Math.max(o.rout*.2,o.t*3);
-  const P=(rad,g)=>[rad*Math.cos(g),rad*Math.sin(g)];
-  const legEnd=(g,dir,rad)=>{const [x,y]=P(rad,g);return [x+dir*lead*Math.sin(g),y-dir*lead*Math.cos(g)]};
+  // u runs 0→1 along the bend and the board turns evenly with u, so its direction at u is a0+th·u
+  const gam=u=>a0+th*u, T=u=>[-Math.sin(gam(u)),Math.cos(gam(u))];
+  // centreline at the middle of the skin, built out from the middle of the bend so the drawing stays symmetric
+  const N=480,Mt=[];
+  const dM=u=>{const q=o.L*(1+e*Math.cos(2*PI*u)),t=T(u);return [t[0]*q,t[1]*q]};
+  Mt[N/2]=[0,o.rm];
+  for(let j=N/2;j<N;j++){const a=dM(j/N),b=dM((j+1)/N);Mt[j+1]=[Mt[j][0]+(a[0]+b[0])/(2*N),Mt[j][1]+(a[1]+b[1])/(2*N)]}
+  for(let j=N/2;j>0;j--){const a=dM(j/N),b=dM((j-1)/N);Mt[j-1]=[Mt[j][0]-(a[0]+b[0])/(2*N),Mt[j][1]-(a[1]+b[1])/(2*N)]}
+  const M=u=>{const x=Math.min(N-1e-9,Math.max(0,u*N)),j=Math.floor(x),f=x-j;return [Mt[j][0]+(Mt[j+1][0]-Mt[j][0])*f,Mt[j][1]+(Mt[j+1][1]-Mt[j][1])*f]};
+  // a point at radius r on an even bend: offset from the centreline along its normal
+  const Q=(r,u)=>{const m=M(u),g=gam(u);return [m[0]+(r-o.rm)*Math.cos(g),m[1]+(r-o.rm)*Math.sin(g)]};
+  const legEnd=(u,dir,r)=>{const p=Q(r,u),t=T(u);return [p[0]-dir*lead*t[0],p[1]-dir*lead*t[1]]};
   const pts=[];
-  for(let i=0;i<=60;i++){const g=a0+th*i/60;pts.push(P(o.rout,g),P(o.rin,g))}
-  const showC=th>=PI/3;
+  for(let i=0;i<=60;i++)pts.push(Q(o.rout,i/60),Q(o.rin,i/60));
+  const showC=o.even&&th>=PI/3;
   if(showC)pts.push([0,0]);
-  const corner=st.mode==='h'&&th<PI?[0,o.face/Math.cos(th/2)]:null; // where the two straight lines meet
+  // where the two straight lines meet; the drawing is symmetric about x=0
+  let corner=null,tan=0;
+  if(st.mode==='h'&&th<PI){const E=Q(o.face,0),k=-E[0]/Math.sin(a0);corner=[0,E[1]-k*Math.cos(a0)];tan=Math.abs(k)}
   if(corner)pts.push(corner);
-  if(!full)for(const rad of [o.rin,o.rout])pts.push(legEnd(a0,1,rad),legEnd(a1,-1,rad));
+  if(!full)for(const r of [o.rin,o.rout])pts.push(legEnd(0,1,r),legEnd(1,-1,r));
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const mx=W<520?30:40,my=H<260?22:34,sc=Math.min((W-2*mx)/(x1-x0||1),(H-2*my)/(y1-y0||1));
   const ox=(W-(x1-x0)*sc)/2-x0*sc,oy=(H-(y1-y0)*sc)/2-y0*sc;
   const X=p=>(ox+p[0]*sc).toFixed(1),Y=p=>(oy+p[1]*sc).toFixed(1),XY=p=>X(p)+','+Y(p);
-  const arc=(rad,ga,gb,sw=1)=>`A${(rad*sc).toFixed(1)},${(rad*sc).toFixed(1)} 0 ${Math.abs(gb-ga)>PI?1:0} ${sw} ${XY(P(rad,gb))}`;
+  // polyline along radius r from ua to ub, as L commands
+  const pl=(r,ua,ub)=>{const m=Math.max(2,Math.ceil(Math.abs(ub-ua)*160));let d='';for(let i=0;i<=m;i++)d+='L'+XY(Q(r,ua+(ub-ua)*i/m));return d};
   let board;
-  if(!full)board=`M${XY(legEnd(a0,1,o.rout))}L${XY(P(o.rout,a0))}${arc(o.rout,a0,a1)}L${XY(legEnd(a1,-1,o.rout))}L${XY(legEnd(a1,-1,o.rin))}L${XY(P(o.rin,a1))}${arc(o.rin,a1,a0,0)}L${XY(legEnd(a0,1,o.rin))}Z`;
-  else board=`M${XY(P(o.rout,a0))}${arc(o.rout,a0,a1)}L${XY(P(o.rin,a1))}${arc(o.rin,a1,a0,0)}Z`;
-  const kg=i=>a0+th*(i+.5)/o.n;
+  if(!full)board=`M${XY(legEnd(0,1,o.rout))}${pl(o.rout,0,1)}L${XY(legEnd(1,-1,o.rout))}L${XY(legEnd(1,-1,o.rin))}${pl(o.rin,1,0)}L${XY(legEnd(0,1,o.rin))}Z`;
+  else board=`M${XY(Q(o.rout,0))}${pl(o.rout,0,1)}${pl(o.rin,1,0)}Z`;
+  const ku=i=>(i+.5)/o.n;
   const mid=Math.floor(o.n/2);
   const gap=Math.max(0,o.k-o.close), rh=o.rout-o.w;
   const allHi=sel==='n'||sel==='close';
   let kerfs='';
   if(o.n<=400)for(let i=0;i<o.n;i++){
-    const g=kg(i),half=gap/2/o.rin,hi=allHi||(sel==='d'&&i===mid)||(sel==='s'&&i<2);
+    const u=ku(i),b=Q(o.rin,u),t=T(u),hw=gap/2,hi=allHi||(sel==='d'&&i===mid)||(sel==='s'&&i<2);
     const col=hi?'var(--accent)':'var(--bg)';
-    kerfs+=`<path d="M${XY(P(o.rin,g-half))}L${XY(P(rh,g))}L${XY(P(o.rin,g+half))}Z" fill="${col}" stroke="${col}" stroke-width="${hi?2.4:(o.n>120?.6:1.2)}"/>`;
+    kerfs+=`<path d="M${XY([b[0]-t[0]*hw,b[1]-t[1]*hw])}L${XY(Q(rh,u))}L${XY([b[0]+t[0]*hw,b[1]+t[1]*hw])}Z" fill="${col}" stroke="${col}" stroke-width="${hi?2.4:(o.n>120?.6:1.2)}"/>`;
   }
   const off=12/sc;
-  const tick=(g,r1,r2)=>`<line x1="${X(P(r1,g))}" y1="${Y(P(r1,g))}" x2="${X(P(r2,g))}" y2="${Y(P(r2,g))}" stroke="var(--accent)" stroke-width="1.5"/>`;
-  // dimension along an arc just outside the outer face
-  const arcDim=(ga,gb,label)=>{
-    const r=o.rout+off,gm=(ga+gb)/2,lp=P(r+14/sc,gm);
-    return `<path d="M${XY(P(r,ga))}${arc(r,ga,gb)}" fill="none" stroke="var(--accent)" stroke-width="2"/>${tick(ga,o.rout,r+6/sc)}${tick(gb,o.rout,r+6/sc)}<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${label}</text>`;
+  const tick=(u,r1,r2)=>`<line x1="${X(Q(r1,u))}" y1="${Y(Q(r1,u))}" x2="${X(Q(r2,u))}" y2="${Y(Q(r2,u))}" stroke="var(--accent)" stroke-width="1.5"/>`;
+  // dimension along the bend just outside the outer face
+  const arcDim=(ua,ub,label)=>{
+    const r=o.rout+off,lp=Q(r+14/sc,(ua+ub)/2);
+    return `<path d="M${XY(Q(r,ua))}${pl(r,ua,ub)}" fill="none" stroke="var(--accent)" stroke-width="2"/>${tick(ua,o.rout,r+6/sc)}${tick(ub,o.rout,r+6/sc)}<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${label}</text>`;
   };
   let ann='';
-  if(sel==='L')ann=arcDim(a0,a1,fmt(o.L));
-  if(sel==='first')ann=arcDim(a0,kg(0),fmt(o.s/2));
-  if(sel==='s'&&o.n>1)ann=arcDim(kg(0),kg(1),fmt(o.s));
+  if(sel==='L')ann=arcDim(0,1,fmt(o.L));
+  if(sel==='first')ann=arcDim(0,ku(0),fmt(o.pos[0]));
+  if(sel==='s'&&o.n>1)ann=arcDim(ku(0),ku(1),fmt(o.pos[1]-o.pos[0]));
   if(sel==='rib'){
-    const g0=o.n>1?kg(0):a0,g1=o.n>1?kg(1):a1;
-    ann=`<path d="M${XY(P(o.rin,g0))}L${XY(P(o.rout,g0))}${arc(o.rout,g0,g1)}L${XY(P(o.rin,g1))}${arc(o.rin,g1,g0,0)}Z" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1.5"/>`;
+    const u0=o.n>1?ku(0):0,u1=o.n>1?ku(1):1;
+    ann=`<path d="M${XY(Q(o.rin,u0))}${pl(o.rout,u0,u1)}${pl(o.rin,u1,u0)}Z" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="1.5"/>`;
   }
   if(sel==='d'){
-    const g=kg(mid),lp=P(o.rin-16/sc,g);
+    const lp=Q(o.rin-16/sc,ku(mid));
     ann=`<text class="h" x="${X(lp)}" y="${+Y(lp)+4}" text-anchor="middle">${fmt(o.d)}</text>`;
   }
-  // radius line: chosen face by default, the other face when that figure is picked
+  // radius: chosen face by default, the other face when that figure is picked; an uneven curve has no single centre, so its radius is the average
   const inF=st.side==='in';
   const useOther=sel==='other';
   const rl=(inF!==useOther)?o.rin:o.rout;
   const rHi=sel==='rad'||sel==='other';
-  const gr=PI/2+Math.min(th/2,PI/2)*.5;
-  const rp=P(rl,gr),lp=P(Math.max(rl-44/sc,rl*.5),gr);
   let radius='';
   if(st.mode==='r'||rHi){
-    const col=rHi?'var(--accent)':'var(--mute)';
-    radius=`${rHi?`<path d="M${XY(P(rl,a0))}${arc(rl,a0,a1)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`:''}
-    <line x1="${X([0,0])}" y1="${Y([0,0])}" x2="${X(rp)}" y2="${Y(rp)}" stroke="${col}" stroke-width="${rHi?2:1}" ${rHi?'':'stroke-dasharray="4 4"'}/>
-    <text ${rHi?'class="h"':''} x="${+X(lp)+8}" y="${Y(lp)}" ${rHi?'':'fill="var(--mute)"'}>R ${fmt(rl)}</text>`;
+    const col=rHi?'var(--accent)':'var(--mute)',face=rHi?`<path d="M${XY(Q(rl,0))}${pl(rl,0,1)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`:'';
+    if(o.even){
+      const gr=PI/2+Math.min(th/2,PI/2)*.5,P=(r,g)=>[r*Math.cos(g),r*Math.sin(g)];
+      const rp=P(rl,gr),lp=P(Math.max(rl-44/sc,rl*.5),gr);
+      radius=`${face}<line x1="${X([0,0])}" y1="${Y([0,0])}" x2="${X(rp)}" y2="${Y(rp)}" stroke="${col}" stroke-width="${rHi?2:1}" ${rHi?'':'stroke-dasharray="4 4"'}/>
+      <text ${rHi?'class="h"':''} x="${+X(lp)+8}" y="${Y(lp)}">R ${fmt(rl)}</text>`;
+    }else{
+      const lp=Q(Math.min(o.rin,rl)-22/sc,.5);
+      radius=`${face}<text ${rHi?'class="h"':''} x="${X(lp)}" y="${Y(lp)}" text-anchor="middle">R ${fmt(rl)} average</text>`;
+    }
   }
   // tangent length: from the corner where the straight lines meet to each end of the chosen face
   let depth='';
   if(corner&&!rHi){
-    const f=o.face,c0=P(f,a0),c1=P(f,a1);
-    const lab=(p,anchor)=>{const lx=(+X(p)+ +X(corner))/2,ly=(+Y(p)+ +Y(corner))/2;return `<text x="${lx+(anchor==='end'?-10:10)}" y="${ly+14}" text-anchor="${anchor}" fill="var(--mute)">${fmt(o.h)}</text>`};
+    const c0=Q(o.face,0),c1=Q(o.face,1);
+    const lab=(p,anchor)=>{const lx=(+X(p)+ +X(corner))/2,ly=(+Y(p)+ +Y(corner))/2;return `<text x="${lx+(anchor==='end'?-10:10)}" y="${ly+14}" text-anchor="${anchor}">${fmt(tan)}</text>`};
     depth=`<path d="M${XY(c0)}L${XY(corner)}L${XY(c1)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>
     ${[c0,c1].map(p=>`<circle cx="${X(p)}" cy="${Y(p)}" r="3" fill="var(--mute)"/>`).join('')}<circle cx="${X(corner)}" cy="${Y(corner)}" r="3" fill="var(--mute)"/>
     ${lab(c0,'end')}${lab(c1,'start')}`;
@@ -373,10 +407,10 @@ function drawFlat(){
   const yb=by+bh+12;
   let ann='',under='';
   if(sel==='L')ann=hdim(zx,zx+zw,yb,fmt(o.L));
-  if(sel==='first')ann=hdim(zx,kx(0),yb,fmt(o.s/2));
-  if(sel==='s'&&o.n>1)ann=hdim(kx(0),kx(1),yb,fmt(o.s));
+  if(sel==='first')ann=hdim(zx,kx(0),yb,fmt(o.pos[0]));
+  if(sel==='s'&&o.n>1)ann=hdim(kx(0),kx(1),yb,fmt(o.pos[1]-o.pos[0]));
   if(sel==='d'){const x=kx(0)+kw/2+8;ann=`<path d="M${x} ${by}V${by+kd}M${x-4} ${by}H${x+4}M${x-4} ${by+kd}H${x+4}" stroke="var(--accent)" stroke-width="2"/><text class="h" x="${x+7}" y="${by+kd/2+4}">${fmt(o.d)}</text>`}
-  if(sel==='rib'&&o.n>1){const xa=kx(0)+kw/2,xb=kx(1)-kw/2;under=`<rect x="${xa}" y="${by}" width="${Math.max(0,xb-xa)}" height="${bh}" fill="var(--accent)" fill-opacity=".35"/>`;ann=hdim(xa,xb,yb,fmt(o.rib))}
+  if(sel==='rib'&&o.n>1){const xa=kx(0)+kw/2,xb=kx(1)-kw/2;under=`<rect x="${xa}" y="${by}" width="${Math.max(0,xb-xa)}" height="${bh}" fill="var(--accent)" fill-opacity=".35"/>`;ann=hdim(xa,xb,yb,fmt(o.pos[1]-o.pos[0]-o.k))}
   const bLab=sel==='L'?'':`<text x="${zx+zw/2}" y="${by-9}" text-anchor="middle" fill="var(--mute)">Bend ${fmt(o.L)}</text>`;
   s.innerHTML=`<rect x="${m}" y="${by}" width="${W-2*m}" height="${bh}" rx="2" fill="var(--board)"/>${under}
   <line x1="${zx}" y1="${by-12}" x2="${zx}" y2="${by+bh+6}" stroke="var(--mute)" stroke-dasharray="3 3"/>
@@ -409,6 +443,7 @@ $('ctls').addEventListener('input',e=>{
   else{const v=parseFloat(num.value);st[skey(p)]=v;if(Number.isFinite(v))rng.value=v}
   changed();
 });
+$('even').addEventListener('click',()=>{st.e=0;fillCtls();changed()});
 $('side').addEventListener('click',e=>{const v=e.target.dataset?.v;if(!v)return;st.side=v;fillCtls();changed()});
 // radius options dropdown (wide screens only; on narrow screens the options sit inline)
 const setOpts=on=>{$('rOpts').classList.toggle('open',on);$('rCog').setAttribute('aria-expanded',on)};

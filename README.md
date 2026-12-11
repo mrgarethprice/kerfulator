@@ -12,6 +12,7 @@ Live app: https://mrgarethprice.github.io/kerfulator/
 - Bend angle
 - Radius or tangent length, measured on the inside or outside face
 - Blade thickness
+- Curve shape: even, or sharper or blunter
 
 Tangent length is the distance from the corner, where the two straight parts would meet if extended, to each end of the curve. It works for bends under 180°.
 
@@ -34,6 +35,7 @@ Click any result to highlight it on the drawings of the bent board and the flat 
 - Fewest kerfs = bend angle (radians) × cut depth ÷ blade thickness, rounded up. Because of the rounding, each kerf usually closes a little less than fully.
 - Bend length is measured at the middle of the uncut skin. Kerfs are spread evenly along it, with the first half a spacing in from the start.
 - Radius from tangent length = tangent length ÷ tan(angle ÷ 2).
+- Curve shape keeps the same kerfs and bend length but moves the kerfs closer together toward the middle (sharper) or toward the ends (blunter). Each kerf still closes by the same amount, so the bend angle doesn't change. The curve gets tighter where the kerfs are closer together. The radius you enter becomes the average radius, and spacing and the wood between cuts vary along the bend. At full strength, the kerfs are seven times closer together in the tightest part than in the loosest.
 
 The numbers come from geometry and assume the wood bends evenly. Make a test bend in scrap before cutting the real piece.
 
