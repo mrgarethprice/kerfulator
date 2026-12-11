@@ -39,9 +39,11 @@ svg text{font:12px var(--font);fill:var(--mute);paint-order:stroke;stroke:var(--
 svg text.h{fill:var(--accent);font-weight:600}
 
 .dock{flex:none;background:var(--panel);border-top:1px solid var(--line);padding:14px var(--padR) max(8px,env(safe-area-inset-bottom,0px)) var(--padL);display:grid;gap:14px}
-.strip{display:grid;gap:10px}
+.ctls{display:grid;gap:22px}
+.ctl{display:grid;gap:10px}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
-.sh label{font-size:15px;font-weight:600;color:var(--ink)}
+.lab{font-size:15px;font-weight:600;color:var(--ink)}
+.uctl,.cutsPane{display:none}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--well);border-radius:7px;padding:2px;height:28px}
 .seg button{border:0;background:none;color:var(--mute);font-size:15px;font-weight:500;border-radius:5px;cursor:pointer;white-space:nowrap;padding:0 12px}
 .seg button:hover{color:var(--ink)}
@@ -81,6 +83,31 @@ dialog .seg button{border-radius:6px}
 .cuts div{display:flex;justify-content:space-between;gap:8px;background:var(--well);border-radius:6px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cuts i{font-style:normal;color:var(--mute)}
 @media(min-width:760px){.figs{grid-template-columns:repeat(8,minmax(0,1fr))}.figs b{font-size:20px}.figs span{font-size:13px}.flat{height:110px}}
+
+/* phones and tablets: one control at a time, picked from the toolbar */
+@media(max-width:1199.98px){
+.ctl:not(.on),.ctls:not(:has(.on)){display:none}
+.ctl[data-p=r] .lab{display:none}
+}
+
+/* wide screens: every control stacked in a sidebar, all results on the right */
+@media(min-width:1200px){
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:24px;--padL:28px;--padR:28px}
+.dock{grid-column:1;grid-row:1/3;border-top:0;border-right:1px solid var(--line);padding:24px 24px max(24px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));align-content:start;gap:26px;overflow:auto}
+.head{grid-column:2;grid-row:1;margin-right:24px;border-radius:0 0 14px 14px}
+.stage{grid-column:2;grid-row:2;padding:16px 24px 24px 0;gap:12px}
+.bar,#listBtn{display:none}
+.ctl[data-p=r] .sh{flex-wrap:wrap}
+.ctl[data-p=r] .lab{flex-basis:100%}
+.ctl[data-p=r] .seg{flex-basis:100%}
+.uctl{display:grid;gap:10px;padding-top:22px;border-top:1px solid var(--line)}
+.uctl .seg{height:32px}
+.cutsPane{display:flex;flex-direction:column;gap:10px;flex:none;max-height:32%;min-height:0;background:var(--panel);border-radius:14px;padding:14px 16px}
+.cph{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cph h2{font-size:15px;font-weight:600;margin:0}
+.cph .btn{height:32px}
+.cutsPane .cuts{max-height:none;flex:1;min-height:0}
+}
 </style>
 </head>
 <body>
@@ -97,19 +124,18 @@ dialog .seg button{border-radius:6px}
     <p class="err" id="err" hidden></p>
     <div class="fig"><svg id="bent" role="img" aria-label="Bent board with kerfs"></svg></div>
     <div class="flat"><svg id="flat" role="img" aria-label="Flat cut layout"></svg></div>
+    <section class="cutsPane" aria-labelledby="cutH2">
+      <div class="cph"><h2 id="cutH2">Cut positions from start of bend</h2><button type="button" class="btn" data-copy>Copy</button></div>
+      <div class="cuts"></div>
+    </section>
   </main>
 
   <div class="dock">
-  <div class="strip" id="strip" hidden>
-    <div class="sh">
-      <label for="num" id="sTitle"></label>
-      <div class="seg" id="mode"><button type="button" data-v="r" aria-pressed="true">Radius</button><button type="button" data-v="h" aria-pressed="false">Tangent</button></div>
-      <div class="seg" id="side"><button type="button" data-v="in" aria-pressed="true">Inside</button><button type="button" data-v="out" aria-pressed="false">Outside</button></div>
-    </div>
-    <div class="sr">
-      <input type="range" id="rng" aria-labelledby="sTitle">
-      <div class="in"><input id="num" type="number" inputmode="decimal" step="any" min="0"><span id="sUnit">mm</span></div>
-    </div>
+  <div class="ctls" id="ctls"></div>
+  <div class="uctl">
+    <div class="lab" id="uLab">Units</div>
+    <div class="seg useg" role="group" aria-labelledby="uLab"><button type="button" data-v="mm" aria-pressed="true">mm</button><button type="button" data-v="in" aria-pressed="false">inches</button></div>
+    <button type="button" class="btn" data-reset>Reset values</button>
   </div>
 
   <nav class="bar" id="bar">
@@ -126,14 +152,14 @@ dialog .seg button{border-radius:6px}
 <dialog id="dlgSet" aria-labelledby="setH">
   <h2 id="setH">Settings</h2>
   <div class="dl">Units</div>
-  <div class="seg" id="units"><button type="button" data-v="mm" aria-pressed="true">mm</button><button type="button" data-v="in" aria-pressed="false">inches</button></div>
-  <div class="drow"><button type="button" class="btn" id="reset">Reset values</button><button type="button" class="btn pri" data-close>Done</button></div>
+  <div class="seg useg"><button type="button" data-v="mm" aria-pressed="true">mm</button><button type="button" data-v="in" aria-pressed="false">inches</button></div>
+  <div class="drow"><button type="button" class="btn" data-reset>Reset values</button><button type="button" class="btn pri" data-close>Done</button></div>
 </dialog>
 
 <dialog id="dlgCuts" aria-labelledby="cutH">
   <h2 id="cutH">Cut positions from start of bend</h2>
-  <div class="cuts" id="cuts"></div>
-  <div class="drow"><button type="button" class="btn" id="copy">Copy</button><button type="button" class="btn pri" data-close>Done</button></div>
+  <div class="cuts"></div>
+  <div class="drow"><button type="button" class="btn" data-copy>Copy</button><button type="button" class="btn pri" data-close>Done</button></div>
 </dialog>
 
 <script>
@@ -173,20 +199,27 @@ function fillBar(){
   $('v-u').textContent=uName();
   for(const b of $('bar').querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',b.dataset.p===open);
 }
-function fillStrip(){
-  const el=$('strip');el.hidden=!open;
-  if(!open)return;
-  const P=PAR[open],isR=open==='r',v=st[skey(open)];
-  $('sTitle').textContent=P.title();
-  $('sTitle').hidden=isR;$('mode').hidden=!isR;$('side').hidden=!isR;
-  $('num').setAttribute('aria-label',P.title());
+$('ctls').innerHTML=Object.keys(PAR).map(p=>`<div class="ctl" data-p="${p}">
+  <div class="sh"><label class="lab" for="num-${p}" id="lab-${p}"></label>${p==='r'?`
+    <div class="seg" id="mode"><button type="button" data-v="r" aria-pressed="true">Radius</button><button type="button" data-v="h" aria-pressed="false">Tangent</button></div>
+    <div class="seg" id="side"><button type="button" data-v="in" aria-pressed="true">Inside</button><button type="button" data-v="out" aria-pressed="false">Outside</button></div>`:''}</div>
+  <div class="sr"><input type="range" aria-labelledby="lab-${p}"><div class="in"><input id="num-${p}" type="number" inputmode="decimal" step="any" min="0"><span></span></div></div>
+</div>`).join('');
+const numVal=(p,v)=>+v.toFixed(p==='a'?2:dp()+1);
+
+function fillCtls(){
+  for(const c of $('ctls').children){
+    const p=c.dataset.p,P=PAR[p],v=st[skey(p)],[rng,num]=c.querySelectorAll('input');
+    c.classList.toggle('on',p===open);
+    c.querySelector('.lab').textContent=P.title();
+    const [mn,mx,stp]=p==='a'?P.deg():P[st.units];
+    rng.min=mn;rng.max=mx;rng.step=stp;rng.value=Number.isFinite(v)?v:mn;
+    num.value=Number.isFinite(v)?numVal(p,v):'';
+    c.querySelector('.in span').textContent=p==='a'?'°':uName();
+  }
   setSeg($('mode'),st.mode);setSeg($('side'),st.side);
-  const [mn,mx,stp]=open==='a'?P.deg():P[st.units];
-  const r=$('rng');r.min=mn;r.max=mx;r.step=stp;r.value=Number.isFinite(v)?v:mn;
-  $('num').value=Number.isFinite(v)?+v.toFixed(open==='a'?2:dp()+1):'';
-  $('sUnit').textContent=open==='a'?'°':uName();
 }
-function fill(){setSeg($('units'),st.units);fillBar();fillStrip()}
+function fill(){for(const u of document.querySelectorAll('.useg'))setSeg(u,st.units);fillBar();fillCtls()}
 
 // tangent length: distance from the corner where the two straight lines meet to each end of the curve
 const tanLen=(R,th)=>R*Math.tan(th/2);
@@ -339,8 +372,9 @@ function drawFlat(){
 }
 
 function cutList(){
-  $('cuts').innerHTML=res&&!res.err?res.pos.map((p,i)=>`<div><i>${i+1}</i>${fmtFix(p)}</div>`).join(''):'';
-  $('copy').disabled=!res||!!res.err;
+  const html=res&&!res.err?res.pos.map((p,i)=>`<div><i>${i+1}</i>${fmtFix(p)}</div>`).join(''):'';
+  for(const c of document.querySelectorAll('.cuts'))c.innerHTML=html;
+  for(const b of document.querySelectorAll('[data-copy]'))b.disabled=!res||!!res.err;
 }
 
 function render(){
@@ -353,15 +387,14 @@ function changed(){fillBar();save();render()}
 // toolbar: tap to open that item's strip, tap again to close it
 $('bar').addEventListener('click',e=>{
   const b=e.target.closest('button[data-p]');if(!b)return;
-  open=open===b.dataset.p?null:b.dataset.p;fillBar();fillStrip();
+  open=open===b.dataset.p?null:b.dataset.p;fillBar();fillCtls();
 });
-$('rng').addEventListener('input',()=>{
-  if(!open)return;const v=+$('rng').value;st[skey(open)]=v;
-  $('num').value=+v.toFixed(open==='a'?2:dp()+1);changed();
-});
-$('num').addEventListener('input',()=>{
-  if(!open)return;const v=parseFloat($('num').value);st[skey(open)]=v;
-  if(Number.isFinite(v))$('rng').value=v;changed();
+$('ctls').addEventListener('input',e=>{
+  const c=e.target.closest('.ctl');if(!c)return;
+  const p=c.dataset.p,[rng,num]=c.querySelectorAll('input');
+  if(e.target===rng){const v=+rng.value;st[skey(p)]=v;num.value=numVal(p,v)}
+  else{const v=parseFloat(num.value);st[skey(p)]=v;if(Number.isFinite(v))rng.value=v}
+  changed();
 });
 $('side').addEventListener('click',e=>{const v=e.target.dataset?.v;if(!v)return;st.side=v;setSeg($('side'),v);changed()});
 $('mode').addEventListener('click',e=>{
@@ -372,7 +405,7 @@ $('mode').addEventListener('click',e=>{
     if(v==='h'&&st.r>0)st.h=+tanLen(st.r,th).toFixed(dp()+1);
     if(v==='r'&&st.h>0)st.r=+(st.h/Math.tan(th/2)).toFixed(dp()+1);
   }
-  st.mode=v;fillStrip();changed();
+  st.mode=v;fillCtls();changed();
 });
 $('figs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b||!res||!res.n)return;
@@ -389,24 +422,22 @@ for(const d of document.querySelectorAll('dialog')){
 }
 $('cog').addEventListener('click',()=>show($('dlgSet')));
 $('listBtn').addEventListener('click',()=>show($('dlgCuts')));
-$('units').addEventListener('click',e=>{
+for(const u of document.querySelectorAll('.useg'))u.addEventListener('click',e=>{
   const v=e.target.dataset?.v;if(!v||v===st.units)return;
   const f=v==='in'?1/25.4:25.4;
   for(const i of lenKeys)if(Number.isFinite(st[i]))st[i]=+(st[i]*f).toFixed(v==='in'?4:2);
   st.units=v;fill();save();render();
 });
-$('reset').addEventListener('click',()=>{st={...DEF};sel=null;fill();save();render()});
-$('copy').addEventListener('click',async()=>{
+for(const b of document.querySelectorAll('[data-reset]'))b.addEventListener('click',()=>{st={...DEF};sel=null;fill();save();render()});
+for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',async()=>{
   if(!res||res.err)return;
   const txt=res.pos.map((p,i)=>`${i+1}\t${fmtFix(p)} ${uName()}`).join('\n');
-  const b=$('copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(err){b.textContent='Copy failed'}
   setTimeout(()=>b.textContent='Copy',1500);
 });
 
 const ro=new ResizeObserver(()=>{drawBent();drawFlat()});
 ro.observe($('bent'));ro.observe($('flat'));
-window.addEventListener('resize',()=>{if(open)fillStrip()});
 fill();render();
 }
 </script>
